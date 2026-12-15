@@ -175,11 +175,14 @@ cannot drift from the code.
   [values.yaml](charts/provider-example/values.yaml) documents both.
 - **Checking it.** `make verify`, which CI runs, also runs `go tool provider-sdk verify`. It
   renders the chart and fails when an object OpenEverest interprets lacks the stamp, when the
-  acknowledgement does not reach it, or when the `ClusterRole` lacks the gate's rules. A provider
-  you publish also runs `go tool provider-sdk verify --release` in its release workflow before
-  packaging the chart, as the provider-sdk scaffold's `release.yaml` does. That fails on a
-  development stamp, so no release names an OpenEverest its users cannot install. This
-  repository publishes nothing, so it has no release workflow.
+  acknowledgement does not reach it, when the `ClusterRole` lacks the gate's rules, or when the
+  provider release stamped into the `Provider` (`spec.release.version`) is not the chart's
+  `appVersion`. A provider you publish also runs
+  `go tool provider-sdk verify --release --version X.Y.Z` for the tag `vX.Y.Z` before it builds
+  the image and before it packages the chart, as the provider-sdk scaffold's workflows do. That
+  fails on a development stamp, so no release names an OpenEverest its users cannot install, and
+  on a commit not bumped to `X.Y.Z` (see [Development](#development)). This repository publishes
+  nothing, so it has no release workflow.
 
 While `go.mod` requires a commit of core `main` whose contract has changed since the last
 release, the stamp is a development value, such as `2.0.0-alpha.2.next`, which no released
@@ -221,9 +224,16 @@ make generate           # RBAC, provider spec, Helm chart sync, OpenEverest stam
 make test-unit
 make test-integration   # chainsaw suites; needs a cluster with the provider deployed
 make verify             # fails when generated files are stale or the chart is not stamped
+make bump VERSION=X.Y.Z # set the provider release in Chart.yaml and regenerate
 ```
 
 `make help` lists every target.
+
+A release is committed before it is tagged: run `make bump VERSION=X.Y.Z`, which sets `version`
+and `appVersion` in `Chart.yaml` and regenerates the files that carry the release, merge the
+result through a pull request, then tag `vX.Y.Z` on that commit. Each pre-release needs its own
+bump commit. Release workflows check the version, they never rewrite it, so the image and the
+chart carry the same release.
 
 ### Layout
 
