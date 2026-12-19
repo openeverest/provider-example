@@ -156,9 +156,11 @@ load-openeverest-controller-image: ## Import the OpenEverest controller image in
 	k3d image import ${OPENEVEREST_CONTROLLER_IMG} -c ${K3D_CLUSTER_NAME}
 
 .PHONY: install-crds
-install-crds: ## Install the OpenEverest CRDs of the core version pinned in go.mod.
+install-crds: ## Install the OpenEverest CRDs of the core version pinned in go.mod (and your operator's CRDs) into the cluster.
 	go mod download github.com/openeverest/openeverest/v2
-	kubectl apply --server-side --force-conflicts -f "$$(go list -m -f '{{.Dir}}' github.com/openeverest/openeverest/v2)/config/crd/bases"
+	crds="$$(go list -m -f '{{.Dir}}' github.com/openeverest/openeverest/v2)/config/crd/bases" && \
+		kubectl apply --server-side --force-conflicts -f "$$crds" && \
+		kubectl wait --for condition=established --timeout=60s -f "$$crds"
 
 .PHONY: deploy-provider-ci
 deploy-provider-ci: helm-deps ## Deploy the provider via Helm for CI (IMG must already be imported into k3d).
