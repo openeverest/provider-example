@@ -159,6 +159,7 @@ kubectl logs -n provider-system deploy/provider-example -f
 |---|---|
 | `Instance` ignored entirely | `spec.providerRef.name` must be `example` |
 | No `Provider` resource in the cluster | Is the chart installed? Check the provider deployment logs |
+| New provider pod running but never `Ready` | It waits until the installed OpenEverest supports this build: the Warning Event in `kubectl describe provider example` says why |
 | `Instance` stuck in `Provisioning` | `kubectl describe instance <name>`, then the provider logs |
 | `Instance` stuck in `Initializing` | `kubectl describe pod cache-0` — usually image pull or scheduling |
 
