@@ -11,8 +11,8 @@ import (
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-example/internal/common"
 )
@@ -167,7 +167,7 @@ func TestObserve(t *testing.T) {
 func TestStatus(t *testing.T) {
 	t.Parallel()
 
-	threeNodes := corev1alpha1.ComponentSpec{Replicas: ptr.To(int32(3))}
+	threeNodes := oecorev1.ComponentSpec{Replicas: ptr.To(int32(3))}
 
 	t.Run("a missing StatefulSet is waited for", func(t *testing.T) {
 		t.Parallel()
@@ -257,7 +257,7 @@ func TestStatusReportsDesiredReplicas(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			instance := testInstance(common.TopologyPool, corev1alpha1.ComponentSpec{Replicas: test.replicas})
+			instance := testInstance(common.TopologyPool, oecorev1.ComponentSpec{Replicas: test.replicas})
 			got, err := status(newTestContext(t, instance, test.objects...))
 			require.NoError(t, err)
 

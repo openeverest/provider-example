@@ -66,7 +66,7 @@ All settings live in `dev/.env` (see `dev/.env.example`). Common options:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `INSTALL_OPENEVEREST` | `true` | Install the released OpenEverest core. |
-| `OPENEVEREST_VERSION` | `2.0.0-alpha.2` | Core chart version to install. |
+| `OPENEVEREST_VERSION` | `2.0.0-rc.1` | Core chart version to install. |
 | `PROVIDER_NAMESPACE` | `default` | Namespace for the provider + operator. |
 | `K8S_CONTEXT` | _(unset)_ | Restrict Tilt to a specific Kubernetes context. |
 | `DOCKER_REGISTRY_URL` | _(unset)_ | Push images here instead of the cluster's local registry. |
@@ -92,7 +92,7 @@ Tilt instances against the same cluster:
 1. In the **openeverest** core repo, start the core dev environment
    (`make dev-up`). It manages `everest-system` and the core CRDs. To develop
    against the core `go.mod` requires, check that version out first:
-   `go list -m github.com/openeverest/openeverest/v2` prints it, a tag or a
+   `go list -m github.com/openeverest/openeverest/api/v2` prints it, a tag or a
    pseudo-version that ends in the commit, such as `9e1afcf26f49` in
    `v2.0.0-dev.2.0.20261126094545-9e1afcf26f49`.
 2. In this repo, start the provider Tilt instance on a different port with the

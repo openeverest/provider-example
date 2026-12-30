@@ -1,5 +1,5 @@
 # Scaling the pool out: the only change is the node count.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: cache

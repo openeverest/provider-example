@@ -39,6 +39,7 @@ spec:
               type: integer
           type: object
       type: memcached
+  defaultTopology: pool
   defaultVersion: 1.6.38
   release:
     version: 0.1.0
