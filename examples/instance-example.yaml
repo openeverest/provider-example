@@ -5,7 +5,7 @@
 #   1. OpenEverest core installed (CRDs + controller)
 #   2. This provider installed (`make helm-install`), which applies the
 #      Provider CR the Instance below refers to
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: cache-pool

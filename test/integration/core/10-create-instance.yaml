@@ -1,6 +1,6 @@
 # A two-node pool, which exercises the topology branch and the component
 # parameters in a single Instance.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: cache

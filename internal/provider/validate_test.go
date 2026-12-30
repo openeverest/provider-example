@@ -7,8 +7,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/utils/ptr"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	"github.com/openeverest/provider-example/internal/common"
 )
@@ -19,8 +19,8 @@ const (
 )
 
 // withEngine applies mutate to the engine component of the Instance.
-func withEngine(mutate func(*corev1alpha1.ComponentSpec)) func(*corev1alpha1.Instance) {
-	return func(in *corev1alpha1.Instance) {
+func withEngine(mutate func(*oecorev1.ComponentSpec)) func(*oecorev1.Instance) {
+	return func(in *oecorev1.Instance) {
 		c := in.Spec.Components[common.ComponentEngine]
 		mutate(&c)
 		in.Spec.Components[common.ComponentEngine] = c
@@ -39,40 +39,40 @@ func TestValidate(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		mutate func(*corev1alpha1.Instance)
+		mutate func(*oecorev1.Instance)
 		want   []string
 	}{
 		{name: "valid pool"},
 		{
 			name: "smallest Instance",
-			mutate: func(in *corev1alpha1.Instance) {
+			mutate: func(in *oecorev1.Instance) {
 				in.Spec.Version = ""
 				in.Spec.Topology = nil
-				in.Spec.Components[common.ComponentEngine] = corev1alpha1.ComponentSpec{}
+				in.Spec.Components[common.ComponentEngine] = oecorev1.ComponentSpec{}
 			},
 		},
 		{
 			name:   "largest pool",
-			mutate: withEngine(func(c *corev1alpha1.ComponentSpec) { c.Replicas = ptr.To(int32(maxPoolNodes)) }),
+			mutate: withEngine(func(c *oecorev1.ComponentSpec) { c.Replicas = ptr.To(int32(maxPoolNodes)) }),
 		},
 		{
 			name:   "unknown version",
-			mutate: func(in *corev1alpha1.Instance) { in.Spec.Version = "1.4.0" },
+			mutate: func(in *oecorev1.Instance) { in.Spec.Version = "1.4.0" },
 			want:   []string{"spec.version"},
 		},
 		{
 			name:   "unknown topology",
-			mutate: func(in *corev1alpha1.Instance) { in.Spec.Topology.Type = "sharded" },
+			mutate: func(in *oecorev1.Instance) { in.Spec.Topology.Type = "sharded" },
 			want:   []string{"spec.topology.type"},
 		},
 		{
 			name:   "engine type other than memcached",
-			mutate: withEngine(func(c *corev1alpha1.ComponentSpec) { c.Type = "redis" }),
+			mutate: withEngine(func(c *oecorev1.ComponentSpec) { c.Type = "redis" }),
 			want:   []string{"spec.components[engine].type"},
 		},
 		{
 			name: "missing engine without a topology type",
-			mutate: func(in *corev1alpha1.Instance) {
+			mutate: func(in *oecorev1.Instance) {
 				in.Spec.Topology = nil
 				delete(in.Spec.Components, common.ComponentEngine)
 			},
@@ -80,24 +80,24 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name:   "zero nodes",
-			mutate: withEngine(func(c *corev1alpha1.ComponentSpec) { c.Replicas = ptr.To(int32(0)) }),
+			mutate: withEngine(func(c *oecorev1.ComponentSpec) { c.Replicas = ptr.To(int32(0)) }),
 			want:   []string{"spec.components[engine].replicas"},
 		},
 		{
 			name:   "more nodes than a pool supports",
-			mutate: withEngine(func(c *corev1alpha1.ComponentSpec) { c.Replicas = ptr.To(int32(20)) }),
+			mutate: withEngine(func(c *oecorev1.ComponentSpec) { c.Replicas = ptr.To(int32(20)) }),
 			want:   []string{"spec.components[engine].replicas"},
 		},
 		{
 			name: "connection limit out of range",
-			mutate: withEngine(func(c *corev1alpha1.ComponentSpec) {
+			mutate: withEngine(func(c *oecorev1.ComponentSpec) {
 				c.Parameters = parameters(`{"maxConnections":70000}`)
 			}),
 			want: []string{"spec.components[engine].parameters.maxConnections"},
 		},
 		{
 			name: "every rule broken at once",
-			mutate: withEngine(func(c *corev1alpha1.ComponentSpec) {
+			mutate: withEngine(func(c *oecorev1.ComponentSpec) {
 				c.Replicas = ptr.To(int32(0))
 				c.Parameters = parameters(`{"maxConnections":0,"threads":65}`)
 			}),

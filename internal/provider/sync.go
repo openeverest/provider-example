@@ -10,8 +10,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/utils/ptr"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-example/definition/components"
 	"github.com/openeverest/provider-example/internal/common"
@@ -127,7 +127,7 @@ func resolveEngine(c *controller.Context) (*engineSpec, error) {
 // Instance's version bundle, then the component type's default version. The
 // bundle itself is already resolved by the time Sync runs, so this never has
 // to look one up.
-func resolveImage(c *controller.Context, component corev1alpha1.ComponentSpec) (string, error) {
+func resolveImage(c *controller.Context, component oecorev1.ComponentSpec) (string, error) {
 	if component.Image != "" {
 		return component.Image, nil
 	}
@@ -186,11 +186,13 @@ func memcachedMemoryLimitMB(resources corev1.ResourceRequirements) int64 {
 
 // selectorLabels identify the pods of one Instance. They are the StatefulSet
 // selector, which Kubernetes treats as immutable, so they are kept separate
-// from the descriptive labels Context.ObjectMeta adds.
+// from the descriptive labels Context.ObjectMeta adds. The Instance is
+// controller.InstanceLabel, not app.kubernetes.io/instance, which Helm and
+// Argo CD use for the release.
 func selectorLabels(instanceName string) map[string]string {
 	return map[string]string{
-		"app.kubernetes.io/name":     common.ComponentTypeMemcached,
-		"app.kubernetes.io/instance": instanceName,
+		"app.kubernetes.io/name": common.ComponentTypeMemcached,
+		controller.InstanceLabel: instanceName,
 	}
 }
 

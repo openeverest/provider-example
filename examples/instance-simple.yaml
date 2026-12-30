@@ -2,7 +2,7 @@
 #
 # Everything else is defaulted — the version comes from the default bundle in
 # definition/versions.yaml, and the topology from the only one on offer.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: cache

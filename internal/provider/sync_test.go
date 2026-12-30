@@ -16,9 +16,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-example/internal/common"
 )
@@ -26,27 +26,27 @@ import (
 // newTestContext builds a Context backed by a fake client that serves the
 // Provider CR this repository ships, mirroring what `make generate` produces
 // from definition/versions.yaml, plus any objects a test adds.
-func newTestContext(t *testing.T, instance *corev1alpha1.Instance, objects ...client.Object) *controller.Context {
+func newTestContext(t *testing.T, instance *oecorev1.Instance, objects ...client.Object) *controller.Context {
 	t.Helper()
 
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, appsv1.AddToScheme(scheme))
 	require.NoError(t, corev1.AddToScheme(scheme))
 
-	providerCR := &corev1alpha1.Provider{
+	providerCR := &oecorev1.Provider{
 		ObjectMeta: metav1.ObjectMeta{Name: common.ProviderName},
-		Spec: corev1alpha1.ProviderSpec{
-			ComponentTypes: map[string]corev1alpha1.ComponentType{
+		Spec: oecorev1.ProviderSpec{
+			ComponentTypes: map[string]oecorev1.ComponentType{
 				common.ComponentTypeMemcached: {
 					DefaultVersion: "1.6.38",
-					Versions: []corev1alpha1.ComponentVersion{
+					Versions: []oecorev1.ComponentVersion{
 						{Version: "1.6.38", Image: "memcached:1.6.38-alpine"},
 						{Version: "1.6.31", Image: "memcached:1.6.31-alpine"},
 					},
 				},
 			},
-			Components: map[string]corev1alpha1.Component{
+			Components: map[string]oecorev1.Component{
 				common.ComponentEngine: {Type: common.ComponentTypeMemcached},
 			},
 		},
@@ -57,15 +57,15 @@ func newTestContext(t *testing.T, instance *corev1alpha1.Instance, objects ...cl
 }
 
 // testInstance builds a minimal Instance that individual tests then adjust.
-func testInstance(topology string, component corev1alpha1.ComponentSpec) *corev1alpha1.Instance {
-	instance := &corev1alpha1.Instance{
+func testInstance(topology string, component oecorev1.ComponentSpec) *oecorev1.Instance {
+	instance := &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "cache", Namespace: "team-a"},
-		Spec: corev1alpha1.InstanceSpec{
-			Components: map[string]corev1alpha1.ComponentSpec{common.ComponentEngine: component},
+		Spec: oecorev1.InstanceSpec{
+			Components: map[string]oecorev1.ComponentSpec{common.ComponentEngine: component},
 		},
 	}
 	if topology != "" {
-		instance.Spec.Topology = &corev1alpha1.TopologySpec{Type: topology}
+		instance.Spec.Topology = &oecorev1.TopologySpec{Type: topology}
 	}
 	return instance
 }
@@ -81,23 +81,23 @@ func TestResolveEngineImage(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]struct {
-		component corev1alpha1.ComponentSpec
+		component oecorev1.ComponentSpec
 		want      string
 	}{
 		"explicit image wins over everything": {
-			component: corev1alpha1.ComponentSpec{Image: "internal.registry/memcached:patched", Version: "1.6.31"},
+			component: oecorev1.ComponentSpec{Image: "internal.registry/memcached:patched", Version: "1.6.31"},
 			want:      "internal.registry/memcached:patched",
 		},
 		"resolved version selects its image": {
-			component: corev1alpha1.ComponentSpec{Version: "1.6.31"},
+			component: oecorev1.ComponentSpec{Version: "1.6.31"},
 			want:      "memcached:1.6.31-alpine",
 		},
 		"no version falls back to the catalog default": {
-			component: corev1alpha1.ComponentSpec{},
+			component: oecorev1.ComponentSpec{},
 			want:      "memcached:1.6.38-alpine",
 		},
 		"unknown version falls back to the catalog default": {
-			component: corev1alpha1.ComponentSpec{Version: "0.0.1"},
+			component: oecorev1.ComponentSpec{Version: "0.0.1"},
 			want:      "memcached:1.6.38-alpine",
 		},
 	}
@@ -128,7 +128,7 @@ func TestResolveEngineReplicas(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			component := corev1alpha1.ComponentSpec{Replicas: test.replicas}
+			component := oecorev1.ComponentSpec{Replicas: test.replicas}
 			engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, component)))
 			require.NoError(t, err)
 			assert.Equal(t, test.want, engine.replicas)
@@ -139,7 +139,7 @@ func TestResolveEngineReplicas(t *testing.T) {
 func TestResolveEngineDerivesMemoryLimitFromResources(t *testing.T) {
 	t.Parallel()
 
-	component := corev1alpha1.ComponentSpec{
+	component := oecorev1.ComponentSpec{
 		Resources: &corev1.ResourceRequirements{
 			Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1Gi")},
 		},
@@ -156,7 +156,7 @@ func TestResolveEngineDerivesMemoryLimitFromResources(t *testing.T) {
 func TestResolveEngineWithoutMemoryLimitOmitsTheFlag(t *testing.T) {
 	t.Parallel()
 
-	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, corev1alpha1.ComponentSpec{})))
+	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, oecorev1.ComponentSpec{})))
 	require.NoError(t, err)
 
 	assert.Zero(t, engine.memoryLimitMB)
@@ -166,7 +166,7 @@ func TestResolveEngineWithoutMemoryLimitOmitsTheFlag(t *testing.T) {
 func TestResolveEngineDecodesComponentParameters(t *testing.T) {
 	t.Parallel()
 
-	component := corev1alpha1.ComponentSpec{
+	component := oecorev1.ComponentSpec{
 		Parameters: rawParameters(t, map[string]any{"maxConnections": 2048, "threads": 8}),
 	}
 
@@ -179,12 +179,12 @@ func TestResolveEngineDecodesComponentParameters(t *testing.T) {
 func TestBuildStatefulSet(t *testing.T) {
 	t.Parallel()
 
-	component := corev1alpha1.ComponentSpec{
+	component := oecorev1.ComponentSpec{
 		Replicas: ptr.To(int32(4)),
 		Resources: &corev1.ResourceRequirements{
 			Limits: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("2")},
 		},
-		SchedulingPolicy: &commonv1alpha1.SchedulingPolicy{
+		SchedulingPolicy: &commonv1.SchedulingPolicy{
 			Affinity: &corev1.Affinity{NodeAffinity: &corev1.NodeAffinity{}},
 		},
 	}
@@ -217,7 +217,7 @@ func TestBuildStatefulSet(t *testing.T) {
 func TestBuildStatefulSetHardensThePodSecurityContext(t *testing.T) {
 	t.Parallel()
 
-	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, corev1alpha1.ComponentSpec{})))
+	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, oecorev1.ComponentSpec{})))
 	require.NoError(t, err)
 
 	podSpec := buildStatefulSet(engine).Spec.Template.Spec
@@ -239,7 +239,7 @@ func TestBuildStatefulSetHardensThePodSecurityContext(t *testing.T) {
 func TestBuildStatefulSetLeavesIDsToOpenShift(t *testing.T) {
 	t.Parallel()
 
-	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, corev1alpha1.ComponentSpec{})))
+	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, oecorev1.ComponentSpec{})))
 	require.NoError(t, err)
 	engine.openShift = true
 
@@ -255,7 +255,7 @@ func TestBuildStatefulSetLeavesIDsToOpenShift(t *testing.T) {
 func TestBuildServiceIsHeadless(t *testing.T) {
 	t.Parallel()
 
-	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, corev1alpha1.ComponentSpec{})))
+	engine, err := resolveEngine(newTestContext(t, testInstance(common.TopologyPool, oecorev1.ComponentSpec{})))
 	require.NoError(t, err)
 
 	service := buildService(engine)
